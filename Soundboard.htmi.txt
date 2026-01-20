@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎧 Soundboard</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, Arial;
+  background: #0f172a;
+  color: white;
+}
+header {
+  padding: 16px;
+  text-align: center;
+  background: #020617;
+  font-size: 22px;
+  font-weight: bold;
+}
+#controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+}
+button {
+  font-size: 18px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: none;
+  background: #2563eb;
+  color: white;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+.sound {
+  background: #1e293b;
+  border-radius: 16px;
+  padding: 24px 10px;
+  font-size: 16px;
+  text-align: center;
+}
+.sound:active {
+  background: #334155;
+}
+</style>
+</head>
+
+<body>
+
+<header>🎙️ Soundboard שלי</header>
+
+<div id="controls">
+  <button onclick="startRec()">🎤 הקלט</button>
+  <button onclick="stopRec()">⏹️ עצור</button>
+</div>
+
+<div id="board"></div>
+
+<script>
+let recorder;
+let chunks = [];
+let sounds = JSON.parse(localStorage.getItem("sounds") || "[]");
+
+function save() {
+  localStorage.setItem("sounds", JSON.stringify(sounds));
+}
+
+function render() {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  sounds.forEach(s => {
+    const div = document.createElement("div");
+    div.className = "sound";
+    div.innerText = s.name;
+    div.onclick = () => new Audio(s.url).play();
+    board.appendChild(div);
+  });
+}
+
+function startRec() {
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    recorder = new MediaRecorder(stream);
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.start();
+  });
+}
+
+function stopRec() {
+  if (!recorder) return;
+  recorder.stop();
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "audio/webm" });
+    const url = URL.createObjectURL(blob);
+    const name = prompt("שם הצליל:");
+    if (!name) return;
+    sounds.push({ name, url });
+    save();
+    render();
+  };
+}
+
+render();
+</script>
+
+</body>
+</html>
